@@ -1,0 +1,1497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mythos — Forge Your World</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* ============ TOKENS ============ */
+:root{
+  --bg-void: #0a0a0e;
+  --bg-base: #0d0d12;
+  --bg-panel: #16161d;
+  --bg-panel-raised: #1c1c25;
+  --line: #2a2a35;
+  --line-soft: #232330;
+  --crimson: #e8334a;
+  --crimson-glow: #ff4d63;
+  --purple: #8b5cf6;
+  --purple-glow: #a78bfa;
+  --ember: #ff7a30;
+  --ember-glow: #ffa460;
+  --text-hi: #f2efe9;
+  --text-mid: #b7b3ac;
+  --text-low: #716e6c;
+  --font-display: 'Zen Kaku Gothic New', 'Oswald', sans-serif;
+  --font-head: 'Oswald', sans-serif;
+  --font-body: 'Inter', sans-serif;
+}
+
+*{box-sizing:border-box; margin:0; padding:0;}
+html{scroll-behavior:smooth;}
+body{
+  background: var(--bg-base);
+  color: var(--text-hi);
+  font-family: var(--font-body);
+  overflow-x: hidden;
+  min-height: 100vh;
+  position: relative;
+}
+::selection{ background: var(--crimson); color: #fff; }
+::-webkit-scrollbar{ width: 8px; height: 8px; }
+::-webkit-scrollbar-track{ background: var(--bg-base); }
+::-webkit-scrollbar-thumb{ background: var(--line); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover{ background: var(--crimson); }
+
+@media (prefers-reduced-motion: reduce){
+  *{ animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+a{ color: inherit; text-decoration: none; }
+button{ font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+input, textarea, select{ font-family: inherit; color: inherit; background: none; border: none; outline: none; }
+:focus-visible{ outline: 2px solid var(--crimson-glow); outline-offset: 2px; border-radius: 2px; }
+
+/* ============ EMBER CANVAS BACKGROUND ============ */
+#ember-canvas{
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  pointer-events: none; z-index: 0; opacity: 0.55;
+}
+
+/* ============ LAYOUT SHELL ============ */
+#app{
+  position: relative; z-index: 1;
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  min-height: 100vh;
+  transition: grid-template-columns 0.35s cubic-bezier(.65,0,.35,1);
+}
+#app.sidebar-collapsed{ grid-template-columns: 68px 1fr; }
+
+/* ============ SIDEBAR ============ */
+#sidebar{
+  background: linear-gradient(180deg, var(--bg-panel) 0%, #121017 100%);
+  border-right: 1px solid var(--line-soft);
+  display: flex; flex-direction: column;
+  padding: 22px 14px;
+  position: sticky; top: 0; height: 100vh;
+  overflow: hidden;
+  z-index: 50;
+}
+.brand{
+  display: flex; align-items: center; gap: 10px;
+  padding: 4px 8px 26px 8px;
+  white-space: nowrap;
+}
+.brand-mark{
+  width: 34px; height: 34px; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--crimson), var(--purple));
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  display:flex; align-items:center; justify-content:center;
+  font-family: var(--font-display); font-weight: 900; font-size: 16px;
+  box-shadow: 0 0 18px rgba(232,51,74,0.5);
+}
+.brand-name{
+  font-family: var(--font-display); font-weight: 900; font-size: 21px;
+  letter-spacing: 0.5px;
+  background: linear-gradient(90deg, #fff, var(--text-mid));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  opacity: 1; transition: opacity 0.2s;
+}
+.sidebar-collapsed .brand-name{ opacity: 0; width: 0; }
+
+.nav-section{ margin-bottom: 4px; }
+.nav-item{
+  display: flex; align-items: center; gap: 13px;
+  padding: 11px 12px;
+  border-radius: 4px;
+  color: var(--text-mid);
+  font-family: var(--font-head); font-size: 14px; font-weight: 500;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+  position: relative;
+  transition: color 0.2s, background 0.2s;
+  margin-bottom: 2px;
+}
+.nav-item .icon{ width: 19px; height: 19px; flex-shrink: 0; }
+.nav-item-label{ transition: opacity 0.2s; }
+.sidebar-collapsed .nav-item-label{ opacity: 0; width: 0; overflow: hidden; }
+.nav-item:hover{ color: var(--text-hi); background: rgba(255,255,255,0.04); }
+.nav-item.active{
+  color: var(--text-hi);
+  background: linear-gradient(90deg, rgba(232,51,74,0.16), rgba(232,51,74,0.02));
+}
+.nav-item.active::before{
+  content: ''; position: absolute; left: 0; top: 4px; bottom: 4px; width: 3px;
+  background: var(--crimson); box-shadow: 0 0 10px var(--crimson-glow);
+  border-radius: 0 2px 2px 0;
+}
+.nav-spacer{ flex: 1; }
+.sidebar-toggle{
+  display: flex; align-items: center; justify-content: center;
+  padding: 10px; color: var(--text-low); border-radius: 4px;
+  margin-top: 10px;
+}
+.sidebar-toggle:hover{ color: var(--text-hi); background: rgba(255,255,255,0.04); }
+
+.current-story-pill{
+  margin-top: 14px; padding: 12px;
+  background: var(--bg-panel-raised);
+  border: 1px solid var(--line-soft);
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  font-size: 12px; color: var(--text-low);
+  white-space: nowrap; overflow: hidden;
+}
+.current-story-pill .label{ font-family: var(--font-head); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--purple-glow); margin-bottom: 4px; }
+.current-story-pill .name{ color: var(--text-hi); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-collapsed .current-story-pill{ opacity: 0; height: 0; padding: 0; margin: 0; border: none; }
+
+/* ============ MAIN AREA ============ */
+#main{ min-width: 0; position: relative; }
+.view{
+  padding: 36px 44px 80px 44px;
+  animation: viewIn 0.4s cubic-bezier(.22,1,.36,1);
+}
+@keyframes viewIn{
+  from{ opacity: 0; transform: translateY(10px); }
+  to{ opacity: 1; transform: translateY(0); }
+}
+.view.hidden{ display: none; }
+
+.view-header{
+  display: flex; align-items: flex-end; justify-content: space-between;
+  margin-bottom: 30px; flex-wrap: wrap; gap: 16px;
+}
+.eyebrow{
+  font-family: var(--font-head); font-size: 11px; letter-spacing: 3px; text-transform: uppercase;
+  color: var(--crimson-glow); margin-bottom: 6px; display:block;
+}
+.view-title{
+  font-family: var(--font-display); font-weight: 900; font-size: 38px;
+  letter-spacing: 0.5px; line-height: 1;
+}
+.view-sub{ color: var(--text-mid); font-size: 14px; margin-top: 8px; max-width: 560px; }
+
+/* ============ BUTTONS ============ */
+.btn{
+  font-family: var(--font-head); font-size: 13px; font-weight: 600; letter-spacing: 0.5px;
+  padding: 11px 22px;
+  display: inline-flex; align-items: center; gap: 8px;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  transition: transform 0.15s, box-shadow 0.25s, background 0.2s;
+}
+.btn-primary{
+  background: linear-gradient(135deg, var(--crimson), #c4233a);
+  color: #fff;
+  box-shadow: 0 0 0 rgba(232,51,74,0);
+}
+.btn-primary:hover{ box-shadow: 0 0 22px rgba(232,51,74,0.55); transform: translateY(-1px); }
+.btn-primary:active{ transform: translateY(0px) scale(0.98); }
+.btn-ghost{
+  background: var(--bg-panel-raised);
+  border: 1px solid var(--line);
+  color: var(--text-mid);
+}
+.btn-ghost:hover{ color: var(--text-hi); border-color: var(--purple); box-shadow: 0 0 14px rgba(139,92,246,0.25); }
+.btn-sm{ padding: 7px 14px; font-size: 11px; }
+.btn-danger:hover{ color: var(--crimson-glow); }
+.btn[disabled]{ opacity: 0.4; pointer-events: none; }
+
+/* ============ PANEL / CARD (manga panel cut) ============ */
+.panel{
+  background: var(--bg-panel);
+  border: 1px solid var(--line-soft);
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+  position: relative;
+  transition: border-color 0.25s, box-shadow 0.25s, transform 0.2s;
+}
+.panel::after{
+  content:''; position:absolute; top:0; left:0; width: 14px; height: 14px;
+  background: var(--bg-base);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+.panel::before{
+  content:''; position:absolute; bottom:0; right:0; width: 14px; height: 14px;
+  background: var(--bg-base);
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+
+/* ============ STORY DASHBOARD ============ */
+.story-grid{
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(248px, 1fr));
+  gap: 22px;
+}
+.story-card{
+  cursor: pointer;
+  padding: 0;
+  overflow: hidden;
+}
+.story-card:hover{
+  transform: translateY(-4px);
+  border-color: var(--crimson);
+  box-shadow: 0 12px 32px rgba(0,0,0,0.5), 0 0 0 1px rgba(232,51,74,0.3), 0 0 24px rgba(232,51,74,0.15);
+}
+.story-cover{
+  height: 140px; position: relative;
+  display:flex; align-items:center; justify-content:center;
+  overflow: hidden;
+}
+.story-cover .glyph{ font-family: var(--font-display); font-weight: 900; font-size: 52px; color: rgba(255,255,255,0.18); }
+.story-cover::after{
+  content:''; position:absolute; inset:0;
+  background: linear-gradient(180deg, transparent 40%, rgba(13,13,18,0.9) 100%);
+}
+.story-card-body{ padding: 16px 18px 18px 18px; }
+.story-card-title{ font-family: var(--font-head); font-size: 17px; font-weight: 600; margin-bottom: 4px; }
+.story-card-meta{ font-size: 12px; color: var(--text-low); display:flex; justify-content: space-between; align-items: center; }
+.story-card-tag{
+  display:inline-block; font-size: 10px; letter-spacing: 1px; text-transform: uppercase;
+  color: var(--purple-glow); font-family: var(--font-head); margin-top: 8px;
+}
+
+.new-story-card{
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap: 10px;
+  min-height: 196px;
+  border: 1.5px dashed var(--line);
+  background: transparent;
+  color: var(--text-low);
+}
+.new-story-card:hover{ border-color: var(--ember); color: var(--ember-glow); box-shadow: 0 0 22px rgba(255,122,48,0.15) inset; }
+.new-story-card .plus{ font-size: 30px; font-family: var(--font-display); line-height:1; }
+.new-story-card .lbl{ font-family: var(--font-head); font-size: 12px; letter-spacing: 1px; text-transform: uppercase; }
+
+/* ============ EMPTY STATES ============ */
+.empty-state{
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  text-align:center; padding: 80px 30px; gap: 14px;
+  border: 1px dashed var(--line-soft);
+  clip-path: polygon(18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%, 0 18px);
+}
+.empty-state .glyph{
+  font-family: var(--font-display); font-size: 44px; font-weight: 900;
+  background: linear-gradient(135deg, var(--crimson), var(--purple));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  opacity: 0.85;
+}
+.empty-state h3{ font-family: var(--font-head); font-size: 19px; font-weight: 600; color: var(--text-hi); }
+.empty-state p{ color: var(--text-mid); font-size: 13.5px; max-width: 360px; }
+
+/* ============ TABS (within a story) ============ */
+.story-tabs{
+  display:flex; gap: 4px; margin-bottom: 26px; border-bottom: 1px solid var(--line-soft);
+  flex-wrap: wrap;
+}
+.story-tab{
+  padding: 11px 18px; font-family: var(--font-head); font-size: 13px; letter-spacing: 0.4px;
+  color: var(--text-low); position: relative; font-weight: 500;
+}
+.story-tab:hover{ color: var(--text-mid); }
+.story-tab.active{ color: var(--text-hi); }
+.story-tab.active::after{
+  content:''; position:absolute; bottom:-1px; left:0; right:0; height: 2px;
+  background: linear-gradient(90deg, var(--crimson), var(--purple));
+  box-shadow: 0 0 8px var(--crimson-glow);
+}
+
+/* ============ PLOT BUILDER ============ */
+.plot-track{
+  display: flex; flex-direction: column; gap: 14px;
+  position: relative;
+  padding-left: 26px;
+}
+.plot-track::before{
+  content:''; position:absolute; left: 9px; top: 10px; bottom: 10px; width: 2px;
+  background: linear-gradient(180deg, var(--crimson), var(--purple), var(--ember));
+  opacity: 0.5;
+}
+.beat-card{
+  display: flex; gap: 16px; align-items: stretch;
+  padding: 16px 18px;
+  cursor: grab;
+  position: relative;
+}
+.beat-card.dragging{ opacity: 0.4; }
+.beat-card::before, .beat-card::after{ display:none; }
+.beat-card{
+  background: var(--bg-panel);
+  border: 1px solid var(--line-soft);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+.beat-card:hover{ border-color: var(--purple); box-shadow: 0 0 16px rgba(139,92,246,0.15); }
+.beat-dot{
+  position: absolute; left: -26px; top: 22px; width: 11px; height: 11px; border-radius: 50%;
+  background: var(--crimson); box-shadow: 0 0 8px var(--crimson-glow);
+  border: 2px solid var(--bg-base);
+}
+.beat-card[data-type="climax"] .beat-dot{ background: var(--ember); box-shadow: 0 0 10px var(--ember-glow); }
+.beat-card[data-type="twist"] .beat-dot{ background: var(--purple); box-shadow: 0 0 10px var(--purple-glow); }
+.beat-handle{ display:flex; align-items:center; color: var(--text-low); font-size: 18px; cursor: grab; user-select:none; }
+.beat-content{ flex: 1; min-width: 0; }
+.beat-top{ display:flex; align-items:center; gap: 10px; margin-bottom: 6px; flex-wrap: wrap; }
+.beat-type-badge{
+  font-family: var(--font-head); font-size: 10px; letter-spacing: 1px; text-transform: uppercase;
+  padding: 3px 9px; border-radius: 2px; background: rgba(232,51,74,0.15); color: var(--crimson-glow);
+}
+.beat-card[data-type="climax"] .beat-type-badge{ background: rgba(255,122,48,0.15); color: var(--ember-glow); }
+.beat-card[data-type="twist"] .beat-type-badge{ background: rgba(139,92,246,0.15); color: var(--purple-glow); }
+.beat-title-input{ font-family: var(--font-head); font-size: 16px; font-weight: 600; flex:1; min-width: 140px; background:transparent; }
+.beat-title-input::placeholder{ color: var(--text-low); }
+.beat-desc{
+  width: 100%; resize: vertical; min-height: 38px; font-size: 13.5px; color: var(--text-mid);
+  line-height: 1.5; font-family: var(--font-body);
+}
+.beat-desc::placeholder{ color: var(--text-low); }
+.beat-actions{ display:flex; flex-direction:column; gap: 6px; }
+.icon-btn{
+  width: 28px; height: 28px; display:flex; align-items:center; justify-content:center;
+  color: var(--text-low); border-radius: 3px; font-size: 14px;
+}
+.icon-btn:hover{ color: var(--crimson-glow); background: rgba(232,51,74,0.1); }
+
+.add-beat-row{ display:flex; gap: 10px; margin-top: 16px; padding-left: 26px; flex-wrap: wrap; }
+
+/* ============ CHARACTER CODEX ============ */
+.codex-toolbar{ display:flex; justify-content: space-between; align-items:center; margin-bottom: 22px; gap: 14px; flex-wrap: wrap; }
+.view-toggle{ display:flex; background: var(--bg-panel-raised); border: 1px solid var(--line); border-radius: 4px; overflow:hidden; }
+.view-toggle button{ padding: 8px 16px; font-family: var(--font-head); font-size: 12px; color: var(--text-low); letter-spacing: 0.5px; }
+.view-toggle button.active{ background: var(--crimson); color: #fff; }
+
+.char-grid{ display:grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
+.char-card{ padding: 20px; cursor: pointer; }
+.char-card:hover{ border-color: var(--purple); box-shadow: 0 0 18px rgba(139,92,246,0.18); transform: translateY(-2px); }
+.char-avatar{
+  width: 56px; height: 56px;
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  background: linear-gradient(135deg, var(--purple), var(--crimson));
+  display:flex; align-items:center; justify-content:center;
+  font-family: var(--font-display); font-weight: 900; font-size: 22px; color: #fff;
+  margin-bottom: 14px;
+}
+.char-name{ font-family: var(--font-head); font-size: 17px; font-weight: 600; margin-bottom: 4px; }
+.char-role{ font-size: 11px; color: var(--purple-glow); letter-spacing: 0.5px; text-transform: uppercase; font-family: var(--font-head); margin-bottom: 10px; }
+.char-snippet{ font-size: 12.5px; color: var(--text-mid); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* relationship web */
+.web-wrap{ position: relative; width: 100%; min-height: 480px; }
+.web-svg{ width: 100%; height: 480px; }
+.web-svg line{ stroke: var(--line); stroke-width: 1.5; }
+.web-svg line.rel-ally{ stroke: var(--purple); opacity: 0.6; }
+.web-svg line.rel-rival{ stroke: var(--crimson); opacity: 0.6; }
+.web-svg line.rel-family{ stroke: var(--ember); opacity: 0.6; }
+.web-svg text.rel-label{ fill: var(--text-low); font-size: 10px; font-family: var(--font-body); }
+.web-node{
+  position: absolute; width: 84px; transform: translate(-50%, -50%);
+  display:flex; flex-direction:column; align-items:center; gap: 6px;
+  cursor: pointer;
+}
+.web-node .web-avatar{
+  width: 52px; height: 52px;
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  background: linear-gradient(135deg, var(--purple), var(--crimson));
+  display:flex; align-items:center; justify-content:center;
+  font-family: var(--font-display); font-weight: 900; font-size: 18px; color:#fff;
+  box-shadow: 0 0 0 2px var(--bg-base);
+  transition: box-shadow 0.2s, transform 0.2s;
+}
+.web-node:hover .web-avatar{ box-shadow: 0 0 0 2px var(--bg-base), 0 0 16px var(--crimson-glow); transform: scale(1.08); }
+.web-node .web-name{ font-size: 11.5px; font-family: var(--font-head); text-align:center; background: var(--bg-base); padding: 1px 6px; border-radius: 2px; }
+
+/* ============ WORLD NOTES ============ */
+.notes-layout{ display:grid; grid-template-columns: 260px 1fr; gap: 24px; align-items:start; }
+.tag-rail{ position: sticky; top: 36px; }
+.tag-search{
+  width: 100%; padding: 10px 14px; background: var(--bg-panel-raised);
+  border: 1px solid var(--line); border-radius: 4px; font-size: 13px; margin-bottom: 16px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.tag-search:focus{ border-color: var(--crimson); box-shadow: 0 0 12px rgba(232,51,74,0.2); }
+.tag-list{ display:flex; flex-direction:column; gap: 3px; }
+.tag-pill{
+  display:flex; justify-content: space-between; padding: 8px 12px; border-radius: 4px;
+  font-size: 13px; color: var(--text-mid); font-family: var(--font-head); letter-spacing: 0.3px;
+}
+.tag-pill:hover{ background: rgba(255,255,255,0.04); color: var(--text-hi); }
+.tag-pill.active{ background: rgba(139,92,246,0.14); color: var(--purple-glow); }
+.tag-count{ color: var(--text-low); font-size: 11px; }
+
+.notes-grid{ display:grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; align-content: start; }
+.note-card{ padding: 18px; cursor: pointer; min-height: 140px; display:flex; flex-direction:column; }
+.note-card:hover{ border-color: var(--ember); box-shadow: 0 0 16px rgba(255,122,48,0.15); }
+.note-title{ font-family: var(--font-head); font-weight: 600; font-size: 15.5px; margin-bottom: 8px; }
+.note-body-preview{ font-size: 12.5px; color: var(--text-mid); line-height: 1.55; flex:1; display:-webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.note-tags{ display:flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
+.note-tag{ font-size: 10px; padding: 2px 8px; border-radius: 2px; background: rgba(232,51,74,0.12); color: var(--crimson-glow); font-family: var(--font-head); letter-spacing: 0.5px; text-transform: uppercase; }
+
+/* ============ WRITER MODE ============ */
+#writer-view{
+  position: fixed; inset: 0; z-index: 200;
+  background: var(--bg-void);
+  display: flex; flex-direction: column;
+  opacity: 0; pointer-events: none; transform: scale(0.98);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+#writer-view.open{ opacity: 1; pointer-events: all; transform: scale(1); }
+.writer-chrome{
+  display:flex; align-items:center; justify-content: space-between;
+  padding: 16px 28px; opacity: 0.55; transition: opacity 0.3s;
+  flex-shrink: 0;
+}
+.writer-chrome:hover{ opacity: 1; }
+.writer-meta{ display:flex; align-items:center; gap: 18px; font-size: 12px; color: var(--text-low); font-family: var(--font-head); letter-spacing: 0.5px; }
+.writer-meta .dot{ width:6px; height:6px; border-radius:50%; background: var(--ember); box-shadow: 0 0 6px var(--ember-glow); display:inline-block; margin-right:6px; opacity:0; transition: opacity 0.2s; }
+.writer-meta .dot.saving{ opacity: 1; }
+.writer-body{
+  flex: 1; overflow-y: auto; display:flex; justify-content: center;
+  padding: 20px 24px 120px 24px;
+}
+.writer-inner{ width: 100%; max-width: 720px; padding-top: 30px; }
+.writer-title-input{
+  width: 100%; font-family: var(--font-display); font-weight: 900; font-size: 32px;
+  background: transparent; margin-bottom: 22px; color: var(--text-hi);
+}
+.writer-title-input::placeholder{ color: var(--text-low); }
+.writer-textarea{
+  width: 100%; min-height: 60vh; background: transparent; resize: none;
+  font-family: 'Inter', Georgia, serif; font-size: 18px; line-height: 1.9; color: #ddd9d2;
+  letter-spacing: 0.1px;
+}
+.writer-textarea::placeholder{ color: var(--text-low); }
+
+/* ============ QUICK CAPTURE ============ */
+#quick-capture-btn{
+  position: fixed; bottom: 30px; right: 34px; z-index: 150;
+  width: 58px; height: 58px;
+  background: linear-gradient(135deg, var(--crimson), var(--purple));
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  display:flex; align-items:center; justify-content:center;
+  font-size: 26px; color: #fff; font-family: var(--font-display);
+  box-shadow: 0 4px 20px rgba(232,51,74,0.45);
+  transition: transform 0.25s cubic-bezier(.34,1.56,.64,1), box-shadow 0.25s;
+}
+#quick-capture-btn:hover{ transform: scale(1.1) rotate(90deg); box-shadow: 0 4px 30px rgba(232,51,74,0.7); }
+#quick-capture-btn:active{ transform: scale(0.95) rotate(90deg); }
+
+.qc-overlay{
+  position: fixed; inset: 0; z-index: 300; background: rgba(8,8,11,0.78);
+  backdrop-filter: blur(3px);
+  display:flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none; transition: opacity 0.25s;
+}
+.qc-overlay.open{ opacity: 1; pointer-events: all; }
+.qc-modal{
+  width: 90%; max-width: 480px; background: var(--bg-panel);
+  border: 1px solid var(--line); padding: 22px;
+  clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+  transform: translateY(14px); transition: transform 0.25s;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+}
+.qc-overlay.open .qc-modal{ transform: translateY(0); }
+.qc-modal h3{ font-family: var(--font-head); font-size: 15px; letter-spacing: 0.5px; margin-bottom: 14px; color: var(--ember-glow); }
+.qc-modal textarea{
+  width: 100%; min-height: 110px; background: var(--bg-panel-raised); border: 1px solid var(--line);
+  border-radius: 4px; padding: 12px; font-size: 14px; line-height: 1.5; margin-bottom: 14px;
+}
+.qc-modal textarea:focus{ border-color: var(--ember); box-shadow: 0 0 14px rgba(255,122,48,0.2); }
+.qc-modal-actions{ display:flex; justify-content: flex-end; gap: 10px; }
+
+/* ============ MODAL (generic, character / note editors) ============ */
+.modal-overlay{
+  position: fixed; inset:0; z-index: 250; background: rgba(8,8,11,0.8);
+  backdrop-filter: blur(3px);
+  display:flex; align-items:center; justify-content:center; padding: 30px;
+  opacity:0; pointer-events:none; transition: opacity 0.25s;
+}
+.modal-overlay.open{ opacity:1; pointer-events:all; }
+.modal-box{
+  width: 100%; max-width: 580px; max-height: 86vh; overflow-y: auto;
+  background: var(--bg-panel); border: 1px solid var(--line);
+  clip-path: polygon(18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%, 0 18px);
+  padding: 28px; transform: translateY(16px) scale(0.98); transition: transform 0.25s;
+}
+.modal-overlay.open .modal-box{ transform: translateY(0) scale(1); }
+.modal-header{ display:flex; justify-content: space-between; align-items:flex-start; margin-bottom: 20px; }
+.modal-title{ font-family: var(--font-display); font-weight: 900; font-size: 22px; }
+.field{ margin-bottom: 16px; }
+.field label{ display:block; font-family: var(--font-head); font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--text-low); margin-bottom: 7px; }
+.field input, .field textarea, .field select{
+  width: 100%; background: var(--bg-panel-raised); border: 1px solid var(--line);
+  border-radius: 4px; padding: 10px 13px; font-size: 14px; transition: border-color 0.2s, box-shadow 0.2s;
+}
+.field select{ appearance:none; }
+.field input:focus, .field textarea:focus, .field select:focus{ border-color: var(--purple); box-shadow: 0 0 12px rgba(139,92,246,0.22); }
+.field textarea{ min-height: 70px; line-height: 1.5; resize: vertical; }
+.field-row{ display:grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.modal-footer{ display:flex; justify-content: space-between; margin-top: 22px; gap: 10px; }
+
+/* ============ MISC ============ */
+.fade-slide-enter{ animation: viewIn 0.4s cubic-bezier(.22,1,.36,1); }
+.hidden{ display:none !important; }
+
+.mobile-topbar{ display:none; }
+@media (max-width: 880px){
+  #app{ grid-template-columns: 1fr; }
+  #sidebar{ position: fixed; left: 0; top:0; bottom:0; width: 240px; transform: translateX(-100%); transition: transform 0.3s; box-shadow: 20px 0 40px rgba(0,0,0,0.5);}
+  #app.mobile-nav-open #sidebar{ transform: translateX(0); }
+  #app.sidebar-collapsed{ grid-template-columns: 1fr; }
+  .mobile-topbar{
+    display:flex; align-items:center; gap: 14px; padding: 14px 18px;
+    border-bottom: 1px solid var(--line-soft); position: sticky; top:0; background: var(--bg-base); z-index: 40;
+  }
+  .view{ padding: 24px 18px 80px 18px; }
+  .notes-layout{ grid-template-columns: 1fr; }
+  .tag-rail{ position: static; }
+}
+</style>
+</head>
+<body>
+
+<canvas id="ember-canvas"></canvas>
+
+<div id="app">
+  <!-- ===================== SIDEBAR ===================== -->
+  <aside id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">M</div>
+      <div class="brand-name">MYTHOS</div>
+    </div>
+
+    <nav class="nav-section">
+      <a class="nav-item active" data-route="dashboard">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span class="nav-item-label">Dashboard</span>
+      </a>
+      <a class="nav-item" data-route="plot">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="5" cy="6" r="2.2"/><circle cx="12" cy="14" r="2.2"/><circle cx="19" cy="7" r="2.2"/><path d="M5 8.2V18a2 2 0 0 0 2 2h3 M12 16.2V18a2 2 0 0 0 2 2h1 M7 6h6.5"/></svg>
+        <span class="nav-item-label">Plot Builder</span>
+      </a>
+      <a class="nav-item" data-route="characters">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c0-3.6 2.5-6 5.5-6s5.5 2.4 5.5 6"/><circle cx="18" cy="7" r="2.3"/><path d="M15.5 13c2.6.3 4.3 2.4 4.3 5.4"/></svg>
+        <span class="nav-item-label">Character Codex</span>
+      </a>
+      <a class="nav-item" data-route="notes">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h11l3 3v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M9 9h7M9 13h7M9 17h4"/></svg>
+        <span class="nav-item-label">World Notes</span>
+      </a>
+      <a class="nav-item" data-route="writer">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19l4.5-1 10-10a1.7 1.7 0 0 0-3.5-3.5l-10 10L4 19z"/></svg>
+        <span class="nav-item-label">Write</span>
+      </a>
+    </nav>
+
+    <div class="current-story-pill" id="current-story-pill">
+      <div class="label">Currently In</div>
+      <div class="name" id="current-story-name">No world selected</div>
+    </div>
+
+    <div class="nav-spacer"></div>
+
+    <button class="sidebar-toggle" id="sidebar-toggle">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+  </aside>
+
+  <!-- ===================== MAIN ===================== -->
+  <main id="main">
+    <div class="mobile-topbar">
+      <button id="mobile-nav-toggle"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <div class="brand-name" style="font-size:18px;">MYTHOS</div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <section class="view" id="view-dashboard">
+      <div class="view-header">
+        <div>
+          <span class="eyebrow">Your Worlds</span>
+          <h1 class="view-title">Story Dashboard</h1>
+          <p class="view-sub">Every world you're building, all in one place. Pick one up where you left off, or forge something new.</p>
+        </div>
+        <button class="btn btn-primary" id="dash-new-story-btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+          New World
+        </button>
+      </div>
+      <div id="dashboard-content"></div>
+    </section>
+
+    <!-- PLOT BUILDER -->
+    <section class="view hidden" id="view-plot">
+      <div id="plot-no-story" class="empty-state hidden">
+        <div class="glyph">⟡</div>
+        <h3>No world selected</h3>
+        <p>Choose a story from your dashboard to start mapping its arcs and chapters.</p>
+        <button class="btn btn-ghost btn-sm" data-route="dashboard">Go to Dashboard</button>
+      </div>
+      <div id="plot-content">
+        <div class="view-header">
+          <div>
+            <span class="eyebrow" id="plot-story-name">—</span>
+            <h1 class="view-title">Plot Builder</h1>
+            <p class="view-sub">Map your arcs, chapters, and key beats. Drag the grip to reorder the timeline.</p>
+          </div>
+        </div>
+        <div id="plot-track" class="plot-track"></div>
+        <div class="add-beat-row">
+          <button class="btn btn-ghost btn-sm" data-add-beat="beat">+ Beat</button>
+          <button class="btn btn-ghost btn-sm" data-add-beat="twist">+ Twist</button>
+          <button class="btn btn-ghost btn-sm" data-add-beat="climax">+ Climax</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHARACTER CODEX -->
+    <section class="view hidden" id="view-characters">
+      <div id="char-no-story" class="empty-state hidden">
+        <div class="glyph">⟡</div>
+        <h3>No world selected</h3>
+        <p>Choose a story from your dashboard to start building your cast.</p>
+        <button class="btn btn-ghost btn-sm" data-route="dashboard">Go to Dashboard</button>
+      </div>
+      <div id="char-content">
+        <div class="view-header">
+          <div>
+            <span class="eyebrow" id="char-story-name">—</span>
+            <h1 class="view-title">Character Codex</h1>
+            <p class="view-sub">Profiles, motivations, and the web of relationships that ties your cast together.</p>
+          </div>
+          <button class="btn btn-primary" id="add-character-btn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+            New Character
+          </button>
+        </div>
+        <div class="codex-toolbar">
+          <div class="view-toggle">
+            <button class="active" data-char-view="grid">Profiles</button>
+            <button data-char-view="web">Relationship Web</button>
+          </div>
+        </div>
+        <div id="char-grid-wrap"><div class="char-grid" id="char-grid"></div></div>
+        <div id="char-web-wrap" class="hidden"><div class="panel web-wrap"><svg class="web-svg" id="web-svg"></svg><div id="web-nodes"></div></div></div>
+      </div>
+    </section>
+
+    <!-- WORLD NOTES -->
+    <section class="view hidden" id="view-notes">
+      <div id="notes-no-story" class="empty-state hidden">
+        <div class="glyph">⟡</div>
+        <h3>No world selected</h3>
+        <p>Choose a story from your dashboard to start writing your lore.</p>
+        <button class="btn btn-ghost btn-sm" data-route="dashboard">Go to Dashboard</button>
+      </div>
+      <div id="notes-content">
+        <div class="view-header">
+          <div>
+            <span class="eyebrow" id="notes-story-name">—</span>
+            <h1 class="view-title">World Notes</h1>
+            <p class="view-sub">Lore, locations, rules of the world. Tag it, search it, never lose it.</p>
+          </div>
+          <button class="btn btn-primary" id="add-note-btn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+            New Note
+          </button>
+        </div>
+        <div class="notes-layout">
+          <div class="tag-rail panel" style="padding:18px;">
+            <input class="tag-search" id="notes-search" placeholder="Search notes...">
+            <div class="tag-list" id="tag-list"></div>
+          </div>
+          <div class="notes-grid" id="notes-grid"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ===================== WRITER MODE (fullscreen) ===================== -->
+<div id="writer-view">
+  <div class="writer-chrome">
+    <div class="writer-meta">
+      <span><span class="dot" id="save-dot"></span>Autosaved</span>
+      <span id="writer-wordcount">0 words</span>
+    </div>
+    <div style="display:flex; gap:10px; align-items:center;">
+      <select id="writer-story-select" class="btn-ghost btn btn-sm" style="clip-path:none;"></select>
+      <button class="btn btn-ghost btn-sm" id="writer-close-btn">Exit ⌫</button>
+    </div>
+  </div>
+  <div class="writer-body">
+    <div class="writer-inner">
+      <input class="writer-title-input" id="writer-title" placeholder="Untitled Chapter">
+      <textarea class="writer-textarea" id="writer-textarea" placeholder="The story begins here..."></textarea>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== QUICK CAPTURE ===================== -->
+<button id="quick-capture-btn" title="Quick Capture">+</button>
+<div class="qc-overlay" id="qc-overlay">
+  <div class="qc-modal">
+    <h3>⚡ QUICK CAPTURE</h3>
+    <textarea id="qc-textarea" placeholder="Jot the idea before it escapes you..." autofocus></textarea>
+    <div class="qc-modal-actions">
+      <button class="btn btn-ghost btn-sm" id="qc-cancel-btn">Cancel</button>
+      <button class="btn btn-primary btn-sm" id="qc-save-btn">Capture</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== GENERIC MODAL ===================== -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal-box" id="modal-box"></div>
+</div>
+
+<script>
+/* ============================================================
+   MYTHOS — story-building app
+   Vanilla JS, localStorage persistence, single file.
+============================================================ */
+(function(){
+"use strict";
+
+/* ---------- STORAGE LAYER ---------- */
+const DB_KEY = 'mythos_db_v1';
+function loadDB(){
+  try{
+    const raw = localStorage.getItem(DB_KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return { stories: {}, activeStoryId: null, captures: [] };
+}
+function saveDB(){ localStorage.setItem(DB_KEY, JSON.stringify(DB)); }
+let DB = loadDB();
+
+function uid(){ return Math.random().toString(36).slice(2,9) + Date.now().toString(36).slice(-4); }
+function nowISO(){ return new Date().toISOString(); }
+function timeAgo(iso){
+  const diff = (Date.now() - new Date(iso).getTime())/1000;
+  if(diff < 60) return 'just now';
+  if(diff < 3600) return Math.floor(diff/60)+'m ago';
+  if(diff < 86400) return Math.floor(diff/3600)+'h ago';
+  if(diff < 86400*30) return Math.floor(diff/86400)+'d ago';
+  return new Date(iso).toLocaleDateString();
+}
+function escapeHTML(s){
+  return (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function newStory(title){
+  const id = uid();
+  DB.stories[id] = {
+    id, title: title || 'Untitled World',
+    coverGlyph: title ? title.trim()[0].toUpperCase() : '?',
+    createdAt: nowISO(), updatedAt: nowISO(),
+    genre: 'Fantasy',
+    beats: [],
+    characters: [],
+    relationships: [],
+    notes: [],
+    chapters: [], // {id, title, body, updatedAt}
+  };
+  return DB.stories[id];
+}
+function touchStory(id){ if(DB.stories[id]) DB.stories[id].updatedAt = nowISO(); saveDB(); }
+function getActiveStory(){ return DB.activeStoryId ? DB.stories[DB.activeStoryId] : null; }
+function setActiveStory(id){ DB.activeStoryId = id; saveDB(); renderCurrentStoryPill(); }
+
+/* ---------- ROUTER ---------- */
+const views = ['dashboard','plot','characters','notes','writer'];
+function navigate(route){
+  if(route === 'writer'){ openWriter(); return; }
+  views.forEach(v=>{
+    const el = document.getElementById('view-'+v);
+    if(!el) return;
+    if(v === route){ el.classList.remove('hidden'); el.classList.add('fade-slide-enter'); }
+    else el.classList.add('hidden');
+  });
+  document.querySelectorAll('.nav-item').forEach(n=>{
+    n.classList.toggle('active', n.dataset.route === route);
+  });
+  if(route==='dashboard') renderDashboard();
+  if(route==='plot') renderPlot();
+  if(route==='characters') renderCharacters();
+  if(route==='notes') renderNotes();
+  document.getElementById('app').classList.remove('mobile-nav-open');
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+document.querySelectorAll('[data-route]').forEach(el=>{
+  el.addEventListener('click', (e)=>{ e.preventDefault(); navigate(el.dataset.route); });
+});
+
+/* ---------- SIDEBAR ---------- */
+document.getElementById('sidebar-toggle').addEventListener('click', ()=>{
+  document.getElementById('app').classList.toggle('sidebar-collapsed');
+});
+document.getElementById('mobile-nav-toggle').addEventListener('click', ()=>{
+  document.getElementById('app').classList.toggle('mobile-nav-open');
+});
+function renderCurrentStoryPill(){
+  const s = getActiveStory();
+  document.getElementById('current-story-name').textContent = s ? s.title : 'No world selected';
+}
+
+/* ============================================================
+   DASHBOARD
+============================================================ */
+const STORY_GRADIENTS = [
+  'linear-gradient(135deg, #e8334a 0%, #8b5cf6 100%)',
+  'linear-gradient(135deg, #ff7a30 0%, #e8334a 100%)',
+  'linear-gradient(135deg, #8b5cf6 0%, #2a2a35 100%)',
+  'linear-gradient(135deg, #e8334a 0%, #ff7a30 60%)',
+  'linear-gradient(135deg, #4a2a8b 0%, #e8334a 100%)',
+];
+function gradientFor(id){
+  let h = 0; for(const c of id) h = (h*31 + c.charCodeAt(0)) % 9973;
+  return STORY_GRADIENTS[h % STORY_GRADIENTS.length];
+}
+
+function renderDashboard(){
+  const wrap = document.getElementById('dashboard-content');
+  const stories = Object.values(DB.stories).sort((a,b)=> new Date(b.updatedAt)-new Date(a.updatedAt));
+  if(stories.length === 0){
+    wrap.innerHTML = `
+      <div class="empty-state">
+        <div class="glyph">✦</div>
+        <h3>Your story awaits</h3>
+        <p>You haven't started a world yet. Every saga begins with a single spark — give yours a name and start building.</p>
+        <button class="btn btn-primary" id="empty-new-story-btn" style="margin-top:8px;">Forge Your First World</button>
+      </div>`;
+    document.getElementById('empty-new-story-btn').addEventListener('click', promptNewStory);
+    return;
+  }
+  let html = '<div class="story-grid">';
+  stories.forEach(s=>{
+    const chCount = s.chapters.length;
+    html += `
+      <div class="panel story-card" data-story-id="${s.id}">
+        <div class="story-cover" style="background:${gradientFor(s.id)}">
+          <span class="glyph">${escapeHTML(s.coverGlyph)}</span>
+        </div>
+        <div class="story-card-body">
+          <div class="story-card-title">${escapeHTML(s.title)}</div>
+          <div class="story-card-meta">
+            <span>${chCount} chapter${chCount===1?'':'s'}</span>
+            <span>${timeAgo(s.updatedAt)}</span>
+          </div>
+          <span class="story-card-tag">${escapeHTML(s.genre||'Fantasy')}</span>
+        </div>
+      </div>`;
+  });
+  html += `<button class="panel new-story-card" id="dash-new-story-card"><div class="plus">+</div><div class="lbl">New World</div></button>`;
+  html += '</div>';
+  wrap.innerHTML = html;
+  wrap.querySelectorAll('.story-card').forEach(card=>{
+    card.addEventListener('click', ()=>{
+      setActiveStory(card.dataset.storyId);
+      navigate('plot');
+    });
+  });
+  document.getElementById('dash-new-story-card').addEventListener('click', promptNewStory);
+}
+document.getElementById('dash-new-story-btn').addEventListener('click', promptNewStory);
+
+function promptNewStory(){
+  openModal(`
+    <div class="modal-header">
+      <div class="modal-title">Forge a New World</div>
+      <button class="icon-btn" id="modal-close">✕</button>
+    </div>
+    <div class="field">
+      <label>World Title</label>
+      <input id="new-story-title" placeholder="e.g. Embers of the Last Kingdom" autofocus>
+    </div>
+    <div class="field">
+      <label>Genre</label>
+      <select id="new-story-genre">
+        <option>Fantasy</option><option>Sci-Fi</option><option>Shonen / Action</option>
+        <option>Romance</option><option>Mystery</option><option>Horror</option><option>Slice of Life</option>
+      </select>
+    </div>
+    <div class="modal-footer">
+      <div></div>
+      <button class="btn btn-primary" id="create-story-btn">Begin the Saga</button>
+    </div>
+  `);
+  document.getElementById('create-story-btn').addEventListener('click', ()=>{
+    const title = document.getElementById('new-story-title').value.trim() || 'Untitled World';
+    const genre = document.getElementById('new-story-genre').value;
+    const s = newStory(title);
+    s.genre = genre;
+    saveDB();
+    setActiveStory(s.id);
+    closeModal();
+    navigate('plot');
+  });
+  setTimeout(()=>document.getElementById('new-story-title').focus(), 50);
+}
+
+/* ============================================================
+   PLOT BUILDER
+============================================================ */
+function renderPlot(){
+  const s = getActiveStory();
+  document.getElementById('plot-no-story').classList.toggle('hidden', !!s);
+  document.getElementById('plot-content').classList.toggle('hidden', !s);
+  if(!s) return;
+  document.getElementById('plot-story-name').textContent = s.title;
+  const track = document.getElementById('plot-track');
+
+  if(s.beats.length === 0){
+    track.innerHTML = `
+      <div class="empty-state" style="margin-left:-26px;">
+        <div class="glyph">◈</div>
+        <h3>The timeline is blank</h3>
+        <p>Add your first beat below — an opening, a turning point, anything that moves the story forward.</p>
+      </div>`;
+    return;
+  }
+
+  track.innerHTML = s.beats.map(b=>`
+    <div class="beat-card" draggable="true" data-beat-id="${b.id}" data-type="${b.type}">
+      <div class="beat-dot"></div>
+      <div class="beat-handle">⠿</div>
+      <div class="beat-content">
+        <div class="beat-top">
+          <span class="beat-type-badge">${b.type}</span>
+          <input class="beat-title-input" value="${escapeHTML(b.title)}" placeholder="Beat title..." data-field="title">
+        </div>
+        <textarea class="beat-desc" placeholder="What happens here..." data-field="desc">${escapeHTML(b.desc)}</textarea>
+      </div>
+      <div class="beat-actions">
+        <button class="icon-btn" data-delete-beat title="Delete">✕</button>
+      </div>
+    </div>
+  `).join('');
+
+  track.querySelectorAll('.beat-title-input, .beat-desc').forEach(inp=>{
+    inp.addEventListener('input', ()=>{
+      const id = inp.closest('.beat-card').dataset.beatId;
+      const beat = s.beats.find(b=>b.id===id);
+      beat[inp.dataset.field === 'title' ? 'title' : 'desc'] = inp.value;
+      touchStory(s.id);
+      autoGrow(inp);
+    });
+  });
+  track.querySelectorAll('.beat-desc').forEach(autoGrow);
+
+  track.querySelectorAll('[data-delete-beat]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const id = btn.closest('.beat-card').dataset.beatId;
+      s.beats = s.beats.filter(b=>b.id!==id);
+      touchStory(s.id);
+      renderPlot();
+    });
+  });
+
+  // drag reorder
+  let dragEl = null;
+  track.querySelectorAll('.beat-card').forEach(card=>{
+    card.addEventListener('dragstart', ()=>{ dragEl = card; card.classList.add('dragging'); });
+    card.addEventListener('dragend', ()=>{ card.classList.remove('dragging'); dragEl=null; persistBeatOrder(); });
+    card.addEventListener('dragover', (e)=>{
+      e.preventDefault();
+      const after = getDragAfterElement(track, e.clientY);
+      if(!dragEl) return;
+      if(after == null) track.appendChild(dragEl);
+      else track.insertBefore(dragEl, after);
+    });
+  });
+  function getDragAfterElement(container, y){
+    const els = [...container.querySelectorAll('.beat-card:not(.dragging)')];
+    return els.reduce((closest, child)=>{
+      const box = child.getBoundingClientRect();
+      const offset = y - box.top - box.height/2;
+      if(offset < 0 && offset > closest.offset) return { offset, element: child };
+      else return closest;
+    }, { offset: -Infinity }).element;
+  }
+  function persistBeatOrder(){
+    const ids = [...track.querySelectorAll('.beat-card')].map(c=>c.dataset.beatId);
+    s.beats.sort((a,b)=> ids.indexOf(a.id) - ids.indexOf(b.id));
+    touchStory(s.id);
+  }
+}
+function autoGrow(el){ el.style.height='auto'; el.style.height = el.scrollHeight+'px'; }
+
+document.querySelectorAll('[data-add-beat]').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const s = getActiveStory(); if(!s) return;
+    s.beats.push({ id: uid(), type: btn.dataset.addBeat, title:'', desc:'' });
+    touchStory(s.id);
+    renderPlot();
+    const cards = document.querySelectorAll('.beat-title-input');
+    if(cards.length) cards[cards.length-1].focus();
+  });
+});
+
+/* ============================================================
+   CHARACTER CODEX
+============================================================ */
+let charViewMode = 'grid';
+document.querySelectorAll('[data-char-view]').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    charViewMode = btn.dataset.charView;
+    document.querySelectorAll('[data-char-view]').forEach(b=>b.classList.toggle('active', b===btn));
+    document.getElementById('char-grid-wrap').classList.toggle('hidden', charViewMode!=='grid');
+    document.getElementById('char-web-wrap').classList.toggle('hidden', charViewMode!=='web');
+    if(charViewMode==='web') renderRelationshipWeb();
+  });
+});
+
+function renderCharacters(){
+  const s = getActiveStory();
+  document.getElementById('char-no-story').classList.toggle('hidden', !!s);
+  document.getElementById('char-content').classList.toggle('hidden', !s);
+  if(!s) return;
+  document.getElementById('char-story-name').textContent = s.title;
+  const grid = document.getElementById('char-grid');
+
+  if(s.characters.length === 0){
+    grid.innerHTML = `
+      <div class="empty-state" style="grid-column:1/-1;">
+        <div class="glyph">☆</div>
+        <h3>No characters yet</h3>
+        <p>Every legend needs a cast. Add your protagonist, your rival, the mentor who won't make it to the third act.</p>
+      </div>`;
+    return;
+  }
+  grid.innerHTML = s.characters.map(c=>`
+    <div class="panel char-card" data-char-id="${c.id}">
+      <div class="char-avatar">${escapeHTML((c.name||'?').trim()[0]?.toUpperCase()||'?')}</div>
+      <div class="char-name">${escapeHTML(c.name||'Unnamed')}</div>
+      <div class="char-role">${escapeHTML(c.role||'Role undefined')}</div>
+      <div class="char-snippet">${escapeHTML(c.motivation || 'No motivation noted yet.')}</div>
+    </div>
+  `).join('');
+  grid.querySelectorAll('.char-card').forEach(card=>{
+    card.addEventListener('click', ()=> openCharacterModal(card.dataset.charId));
+  });
+}
+
+document.getElementById('add-character-btn').addEventListener('click', ()=>{
+  const s = getActiveStory(); if(!s) return;
+  openCharacterModal(null);
+});
+
+function openCharacterModal(charId){
+  const s = getActiveStory(); if(!s) return;
+  const isNew = !charId;
+  const c = isNew ? { id: uid(), name:'', role:'', appearance:'', motivation:'', arc:'' } : s.characters.find(x=>x.id===charId);
+
+  openModal(`
+    <div class="modal-header">
+      <div class="modal-title">${isNew?'New Character':'Edit Character'}</div>
+      <button class="icon-btn" id="modal-close">✕</button>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Name</label><input id="c-name" value="${escapeHTML(c.name)}" placeholder="Kael Ashworth"></div>
+      <div class="field"><label>Role</label><input id="c-role" value="${escapeHTML(c.role)}" placeholder="Protagonist"></div>
+    </div>
+    <div class="field"><label>Appearance</label><textarea id="c-appearance" placeholder="Tall, sharp-eyed, a scar across...">${escapeHTML(c.appearance)}</textarea></div>
+    <div class="field"><label>Motivation</label><textarea id="c-motivation" placeholder="What drives them?">${escapeHTML(c.motivation)}</textarea></div>
+    <div class="field"><label>Arc Notes</label><textarea id="c-arc" placeholder="Where do they start? Where do they end up?">${escapeHTML(c.arc)}</textarea></div>
+    <div class="modal-footer">
+      ${isNew?'<div></div>':'<button class="btn btn-ghost btn-danger btn-sm" id="c-delete">Delete</button>'}
+      <button class="btn btn-primary" id="c-save">Save Character</button>
+    </div>
+  `);
+
+  document.getElementById('c-save').addEventListener('click', ()=>{
+    c.name = document.getElementById('c-name').value.trim();
+    c.role = document.getElementById('c-role').value.trim();
+    c.appearance = document.getElementById('c-appearance').value.trim();
+    c.motivation = document.getElementById('c-motivation').value.trim();
+    c.arc = document.getElementById('c-arc').value.trim();
+    if(isNew) s.characters.push(c);
+    touchStory(s.id);
+    closeModal();
+    renderCharacters();
+  });
+  if(!isNew){
+    document.getElementById('c-delete').addEventListener('click', ()=>{
+      s.characters = s.characters.filter(x=>x.id!==c.id);
+      s.relationships = s.relationships.filter(r=>r.from!==c.id && r.to!==c.id);
+      touchStory(s.id);
+      closeModal();
+      renderCharacters();
+    });
+  }
+  setTimeout(()=>document.getElementById('c-name').focus(), 50);
+}
+
+/* relationship web */
+function renderRelationshipWeb(){
+  const s = getActiveStory(); if(!s) return;
+  const svg = document.getElementById('web-svg');
+  const nodesWrap = document.getElementById('web-nodes');
+  svg.innerHTML = ''; nodesWrap.innerHTML = '';
+
+  if(s.characters.length === 0){
+    nodesWrap.innerHTML = `<div class="empty-state" style="position:relative; width:100%;"><div class="glyph">⊛</div><h3>No characters to connect</h3><p>Add characters first, then link them here.</p></div>`;
+    return;
+  }
+
+  const W = nodesWrap.parentElement.clientWidth || 800, H = 480;
+  const cx = W/2, cy = H/2, r = Math.min(W,H)/2 - 70;
+  const positions = {};
+  s.characters.forEach((c,i)=>{
+    const angle = (i / s.characters.length) * Math.PI * 2 - Math.PI/2;
+    positions[c.id] = { x: cx + r*Math.cos(angle), y: cy + r*Math.sin(angle) };
+  });
+
+  s.relationships.forEach(rel=>{
+    const a = positions[rel.from], b = positions[rel.to];
+    if(!a||!b) return;
+    const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1', a.x); line.setAttribute('y1', a.y);
+    line.setAttribute('x2', b.x); line.setAttribute('y2', b.y);
+    line.setAttribute('class', 'rel-'+(rel.type||'ally'));
+    svg.appendChild(line);
+    const label = document.createElementNS('http://www.w3.org/2000/svg','text');
+    label.setAttribute('x', (a.x+b.x)/2); label.setAttribute('y', (a.y+b.y)/2);
+    label.setAttribute('class','rel-label'); label.setAttribute('text-anchor','middle');
+    label.textContent = rel.label || rel.type;
+    svg.appendChild(label);
+  });
+
+  s.characters.forEach(c=>{
+    const p = positions[c.id];
+    const node = document.createElement('div');
+    node.className = 'web-node';
+    node.style.left = p.x+'px'; node.style.top = p.y+'px';
+    node.innerHTML = `<div class="web-avatar">${escapeHTML((c.name||'?').trim()[0]?.toUpperCase()||'?')}</div><div class="web-name">${escapeHTML(c.name||'Unnamed')}</div>`;
+    node.addEventListener('click', ()=> openCharacterModal(c.id));
+    nodesWrap.appendChild(node);
+  });
+
+  // add relationship control
+  const addBtn = document.createElement('button');
+  addBtn.className = 'btn btn-ghost btn-sm';
+  addBtn.style.cssText = 'position:absolute; top:10px; right:10px;';
+  addBtn.textContent = '+ Link Characters';
+  addBtn.addEventListener('click', openRelationshipModal);
+  nodesWrap.appendChild(addBtn);
+}
+
+function openRelationshipModal(){
+  const s = getActiveStory(); if(!s || s.characters.length < 2) {
+    openModal(`<div class="modal-header"><div class="modal-title">Need More Characters</div><button class="icon-btn" id="modal-close">✕</button></div><p style="color:var(--text-mid); font-size:13.5px;">Add at least two characters before linking relationships.</p>`);
+    return;
+  }
+  const opts = s.characters.map(c=>`<option value="${c.id}">${escapeHTML(c.name||'Unnamed')}</option>`).join('');
+  openModal(`
+    <div class="modal-header"><div class="modal-title">Link Characters</div><button class="icon-btn" id="modal-close">✕</button></div>
+    <div class="field-row">
+      <div class="field"><label>From</label><select id="rel-from">${opts}</select></div>
+      <div class="field"><label>To</label><select id="rel-to">${opts}</select></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Type</label><select id="rel-type"><option value="ally">Ally</option><option value="rival">Rival</option><option value="family">Family</option></select></div>
+      <div class="field"><label>Label</label><input id="rel-label" placeholder="e.g. mentor, sworn enemy"></div>
+    </div>
+    <div class="modal-footer"><div></div><button class="btn btn-primary" id="rel-save">Add Link</button></div>
+  `);
+  document.getElementById('rel-save').addEventListener('click', ()=>{
+    const from = document.getElementById('rel-from').value, to = document.getElementById('rel-to').value;
+    if(from===to){ return; }
+    s.relationships.push({ id: uid(), from, to, type: document.getElementById('rel-type').value, label: document.getElementById('rel-label').value.trim() });
+    touchStory(s.id);
+    closeModal();
+    renderRelationshipWeb();
+  });
+}
+
+/* ============================================================
+   WORLD NOTES
+============================================================ */
+let activeTagFilter = null;
+let notesSearchTerm = '';
+
+function renderNotes(){
+  const s = getActiveStory();
+  document.getElementById('notes-no-story').classList.toggle('hidden', !!s);
+  document.getElementById('notes-content').classList.toggle('hidden', !s);
+  if(!s) return;
+  document.getElementById('notes-story-name').textContent = s.title;
+  activeTagFilter = null;
+  renderTagList();
+  renderNotesGrid();
+}
+
+function allTags(s){
+  const tagSet = {};
+  s.notes.forEach(n=> (n.tags||[]).forEach(t=> tagSet[t] = (tagSet[t]||0)+1));
+  return tagSet;
+}
+
+function renderTagList(){
+  const s = getActiveStory(); if(!s) return;
+  const tags = allTags(s);
+  const list = document.getElementById('tag-list');
+  let html = `<div class="tag-pill ${!activeTagFilter?'active':''}" data-tag="">All Notes <span class="tag-count">${s.notes.length}</span></div>`;
+  Object.keys(tags).sort().forEach(t=>{
+    html += `<div class="tag-pill ${activeTagFilter===t?'active':''}" data-tag="${escapeHTML(t)}">${escapeHTML(t)} <span class="tag-count">${tags[t]}</span></div>`;
+  });
+  list.innerHTML = html;
+  list.querySelectorAll('.tag-pill').forEach(p=>{
+    p.addEventListener('click', ()=>{
+      activeTagFilter = p.dataset.tag || null;
+      renderTagList(); renderNotesGrid();
+    });
+  });
+}
+
+document.getElementById('notes-search').addEventListener('input', (e)=>{
+  notesSearchTerm = e.target.value.toLowerCase();
+  renderNotesGrid();
+});
+
+function renderNotesGrid(){
+  const s = getActiveStory(); if(!s) return;
+  const grid = document.getElementById('notes-grid');
+  let notes = s.notes;
+  if(activeTagFilter) notes = notes.filter(n=> (n.tags||[]).includes(activeTagFilter));
+  if(notesSearchTerm) notes = notes.filter(n=> (n.title+' '+n.body).toLowerCase().includes(notesSearchTerm));
+
+  if(s.notes.length === 0){
+    grid.innerHTML = `
+      <div class="empty-state" style="grid-column:1/-1;">
+        <div class="glyph">✎</div>
+        <h3>The lore is unwritten</h3>
+        <p>Capture the rules of your world — magic systems, locations, factions, history. Tag it so future-you can find it.</p>
+      </div>`;
+    return;
+  }
+  if(notes.length === 0){
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><div class="glyph">∅</div><h3>No matches</h3><p>Try a different search or tag.</p></div>`;
+    return;
+  }
+  grid.innerHTML = notes.map(n=>`
+    <div class="panel note-card" data-note-id="${n.id}">
+      <div class="note-title">${escapeHTML(n.title||'Untitled Note')}</div>
+      <div class="note-body-preview">${escapeHTML(n.body||'')}</div>
+      <div class="note-tags">${(n.tags||[]).map(t=>`<span class="note-tag">${escapeHTML(t)}</span>`).join('')}</div>
+    </div>
+  `).join('');
+  grid.querySelectorAll('.note-card').forEach(card=>{
+    card.addEventListener('click', ()=> openNoteModal(card.dataset.noteId));
+  });
+}
+
+document.getElementById('add-note-btn').addEventListener('click', ()=> openNoteModal(null));
+
+function openNoteModal(noteId){
+  const s = getActiveStory(); if(!s) return;
+  const isNew = !noteId;
+  const n = isNew ? { id: uid(), title:'', body:'', tags:[] } : s.notes.find(x=>x.id===noteId);
+  openModal(`
+    <div class="modal-header"><div class="modal-title">${isNew?'New Note':'Edit Note'}</div><button class="icon-btn" id="modal-close">✕</button></div>
+    <div class="field"><label>Title</label><input id="n-title" value="${escapeHTML(n.title)}" placeholder="The Ember Accord"></div>
+    <div class="field"><label>Content</label><textarea id="n-body" style="min-height:160px;" placeholder="Write your lore here...">${escapeHTML(n.body)}</textarea></div>
+    <div class="field"><label>Tags (comma separated)</label><input id="n-tags" value="${escapeHTML((n.tags||[]).join(', '))}" placeholder="magic, politics, capital city"></div>
+    <div class="modal-footer">
+      ${isNew?'<div></div>':'<button class="btn btn-ghost btn-danger btn-sm" id="n-delete">Delete</button>'}
+      <button class="btn btn-primary" id="n-save">Save Note</button>
+    </div>
+  `);
+  document.getElementById('n-save').addEventListener('click', ()=>{
+    n.title = document.getElementById('n-title').value.trim();
+    n.body = document.getElementById('n-body').value.trim();
+    n.tags = document.getElementById('n-tags').value.split(',').map(t=>t.trim()).filter(Boolean);
+    if(isNew) s.notes.push(n);
+    touchStory(s.id);
+    closeModal();
+    renderNotes();
+  });
+  if(!isNew){
+    document.getElementById('n-delete').addEventListener('click', ()=>{
+      s.notes = s.notes.filter(x=>x.id!==n.id);
+      touchStory(s.id);
+      closeModal();
+      renderNotes();
+    });
+  }
+  setTimeout(()=>document.getElementById('n-title').focus(), 50);
+}
+
+/* ============================================================
+   WRITER MODE
+============================================================ */
+let writerSaveTimeout = null;
+let currentChapterId = null;
+
+function openWriter(){
+  let s = getActiveStory();
+  if(!s){
+    const stories = Object.values(DB.stories);
+    if(stories.length===0){ navigate('dashboard'); promptNewStory(); return; }
+    s = stories[0]; setActiveStory(s.id);
+  }
+  populateWriterStorySelect();
+  if(!currentChapterId || !s.chapters.find(c=>c.id===currentChapterId)){
+    if(s.chapters.length===0){
+      const ch = { id: uid(), title:'', body:'', updatedAt: nowISO() };
+      s.chapters.push(ch); currentChapterId = ch.id; touchStory(s.id);
+    } else {
+      currentChapterId = s.chapters[s.chapters.length-1].id;
+    }
+  }
+  loadChapterIntoWriter();
+  document.getElementById('writer-view').classList.add('open');
+}
+function populateWriterStorySelect(){
+  const sel = document.getElementById('writer-story-select');
+  sel.innerHTML = Object.values(DB.stories).map(s=>`<option value="${s.id}" ${s.id===DB.activeStoryId?'selected':''}>${escapeHTML(s.title)}</option>`).join('');
+}
+document.getElementById('writer-story-select').addEventListener('change', (e)=>{
+  setActiveStory(e.target.value);
+  currentChapterId = null;
+  openWriter();
+});
+
+function loadChapterIntoWriter(){
+  const s = getActiveStory();
+  const ch = s.chapters.find(c=>c.id===currentChapterId);
+  document.getElementById('writer-title').value = ch.title;
+  document.getElementById('writer-textarea').value = ch.body;
+  updateWordCount();
+}
+function updateWordCount(){
+  const text = document.getElementById('writer-textarea').value.trim();
+  const count = text ? text.split(/\s+/).length : 0;
+  document.getElementById('writer-wordcount').textContent = count + ' word' + (count===1?'':'s');
+}
+function scheduleAutosave(){
+  const dot = document.getElementById('save-dot');
+  dot.classList.add('saving');
+  clearTimeout(writerSaveTimeout);
+  writerSaveTimeout = setTimeout(()=>{
+    const s = getActiveStory(); if(!s) return;
+    const ch = s.chapters.find(c=>c.id===currentChapterId); if(!ch) return;
+    ch.title = document.getElementById('writer-title').value;
+    ch.body = document.getElementById('writer-textarea').value;
+    ch.updatedAt = nowISO();
+    touchStory(s.id);
+    dot.classList.remove('saving');
+  }, 500);
+}
+document.getElementById('writer-title').addEventListener('input', scheduleAutosave);
+document.getElementById('writer-textarea').addEventListener('input', ()=>{ updateWordCount(); scheduleAutosave(); });
+document.getElementById('writer-close-btn').addEventListener('click', closeWriter);
+function closeWriter(){
+  clearTimeout(writerSaveTimeout);
+  const s = getActiveStory();
+  if(s){
+    const ch = s.chapters.find(c=>c.id===currentChapterId);
+    if(ch){ ch.title = document.getElementById('writer-title').value; ch.body = document.getElementById('writer-textarea').value; ch.updatedAt = nowISO(); }
+    touchStory(s.id);
+  }
+  document.getElementById('writer-view').classList.remove('open');
+  navigate('dashboard');
+}
+document.addEventListener('keydown', (e)=>{
+  if(e.key === 'Escape' && document.getElementById('writer-view').classList.contains('open')) closeWriter();
+});
+
+/* ============================================================
+   QUICK CAPTURE
+============================================================ */
+const qcOverlay = document.getElementById('qc-overlay');
+document.getElementById('quick-capture-btn').addEventListener('click', ()=>{
+  qcOverlay.classList.add('open');
+  setTimeout(()=>document.getElementById('qc-textarea').focus(), 100);
+});
+document.getElementById('qc-cancel-btn').addEventListener('click', closeQC);
+qcOverlay.addEventListener('click', (e)=>{ if(e.target===qcOverlay) closeQC(); });
+function closeQC(){ qcOverlay.classList.remove('open'); document.getElementById('qc-textarea').value=''; }
+document.getElementById('qc-save-btn').addEventListener('click', ()=>{
+  const val = document.getElementById('qc-textarea').value.trim();
+  if(!val){ closeQC(); return; }
+  DB.captures.push({ id: uid(), text: val, createdAt: nowISO(), storyId: DB.activeStoryId });
+  // also drop into active story's notes as a "Quick Capture" tagged note for visibility
+  const s = getActiveStory();
+  if(s){
+    s.notes.unshift({ id: uid(), title: 'Quick Capture — ' + new Date().toLocaleDateString(), body: val, tags: ['quick-capture'] });
+    touchStory(s.id);
+  }
+  closeQC();
+});
+document.addEventListener('keydown', (e)=>{
+  if(e.key==='Escape' && qcOverlay.classList.contains('open')) closeQC();
+});
+
+/* ============================================================
+   GENERIC MODAL
+============================================================ */
+const modalOverlay = document.getElementById('modal-overlay');
+function openModal(html){
+  document.getElementById('modal-box').innerHTML = html;
+  modalOverlay.classList.add('open');
+  const closeBtn = document.getElementById('modal-close');
+  if(closeBtn) closeBtn.addEventListener('click', closeModal);
+}
+function closeModal(){ modalOverlay.classList.remove('open'); }
+modalOverlay.addEventListener('click', (e)=>{ if(e.target===modalOverlay) closeModal(); });
+document.addEventListener('keydown', (e)=>{ if(e.key==='Escape' && modalOverlay.classList.contains('open')) closeModal(); });
+
+/* ============================================================
+   EMBER PARTICLE BACKGROUND
+============================================================ */
+(function emberFX(){
+  const canvas = document.getElementById('ember-canvas');
+  const ctx = canvas.getContext('2d');
+  let w,h, particles=[];
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function resize(){ w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; }
+  window.addEventListener('resize', resize); resize();
+
+  const COLORS = ['232,51,74', '255,122,48', '139,92,246'];
+  function spawn(){
+    return {
+      x: Math.random()*w,
+      y: h + 20,
+      r: 0.6 + Math.random()*2.0,
+      speed: 0.25 + Math.random()*0.7,
+      drift: (Math.random()-0.5)*0.4,
+      color: COLORS[Math.floor(Math.random()*COLORS.length)],
+      alpha: 0.15 + Math.random()*0.5,
+      life: 0,
+      maxLife: 400 + Math.random()*400,
+    };
+  }
+  const COUNT = reduceMotion ? 0 : 55;
+  for(let i=0;i<COUNT;i++){ const p = spawn(); p.y = Math.random()*h; particles.push(p); }
+
+  function tick(){
+    ctx.clearRect(0,0,w,h);
+    particles.forEach(p=>{
+      p.y -= p.speed;
+      p.x += p.drift;
+      p.life++;
+      const fade = Math.min(1, Math.min(p.life/40, (p.maxLife-p.life)/40));
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+      ctx.fillStyle = `rgba(${p.color},${p.alpha*Math.max(0,fade)})`;
+      ctx.shadowColor = `rgba(${p.color},0.8)`;
+      ctx.shadowBlur = 6;
+      ctx.fill();
+      if(p.life > p.maxLife || p.y < -20){ Object.assign(p, spawn()); }
+    });
+    if(!reduceMotion) requestAnimationFrame(tick);
+  }
+  if(!reduceMotion) requestAnimationFrame(tick);
+})();
+
+/* ============================================================
+   INIT
+============================================================ */
+renderCurrentStoryPill();
+navigate('dashboard');
+
+})();
+</script>
+</body>
+</html>
